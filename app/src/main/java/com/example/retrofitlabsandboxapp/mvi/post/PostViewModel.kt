@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.retrofitlabsandboxapp.Logs.Tags
 import com.example.retrofitlabsandboxapp.Logs.writeLog
+import com.example.retrofitlabsandboxapp.RetrofidFolder.NetworkResult
 import com.example.retrofitlabsandboxapp.RetrofidFolder.RetrofitInstance
 import com.example.retrofitlabsandboxapp.RetrofidFolder.post.PostObject
 import com.example.retrofitlabsandboxapp.RetrofidFolder.post.PostWithSendingStatus
@@ -11,10 +12,9 @@ import com.example.retrofitlabsandboxapp.RetrofidFolder.post.SyncStatus
 import com.example.retrofitlabsandboxapp.mvi.post.PostIntent.AddLog
 import com.example.retrofitlabsandboxapp.mvi.post.PostIntent.CreateUserPost
 import com.example.retrofitlabsandboxapp.mvi.post.PostIntent.FetchFilteredPosts
-import com.example.retrofitlabsandboxapp.mvi.post.PostIntent.UpdateErrorMessage
+
 import com.example.retrofitlabsandboxapp.mvi.post.PostIntent.UpdateFilterType
-import com.example.retrofitlabsandboxapp.mvi.post.PostIntent.UpdateLoadingState
-import com.example.retrofitlabsandboxapp.mvi.post.PostIntent.UpdateRestoredPost
+
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -24,20 +24,20 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class PostViewModel : ViewModel() {
+
     private var filteredPostsJob: Job? = null
     private var openPostJob: Job? = null
-    private val _postState = MutableStateFlow(PostState())
-    val state = _postState.asStateFlow()
-//    private val _postsState = MutableStateFlow(emptyList<PostObject>())
-//        val postsState = _postState.asStateFlow()
+    private val _state = MutableStateFlow(PostState())
+    val state = _state.asStateFlow()
 
     var countId: Int = 0
+
 
     private fun updateSendingState(
         post: PostWithSendingStatus,
         status: SyncStatus
     ) {
-        _postState.update { state ->
+        _state.update { state ->
             state.copy(
                 userPosts = state.userPosts.map { statePost ->
                     if (statePost.post.id == post.post.id)
@@ -50,6 +50,7 @@ class PostViewModel : ViewModel() {
         }
     }
     private fun sendPost(userPost: PostWithSendingStatus) {
+
         viewModelScope.launch {
             delay(1500L) // Специальная задержка, чтобы было видно статус SENDING
             try {
@@ -77,48 +78,56 @@ class PostViewModel : ViewModel() {
     }
     fun onIntent(intent: PostIntent) {
         when (intent) {
+
             is FetchFilteredPosts -> {
                 if (filteredPostsJob != null) {
                     filteredPostsJob?.cancel()
                 }
-                onIntent(UpdateErrorMessage(""))
+
+
                 filteredPostsJob = viewModelScope.launch {
 
-                    onIntent(UpdateLoadingState(true))
-                    _postState.update {
-                        it.copy(posts = emptyList())
+                    _state.update {
+                        it.copy(postResult = NetworkResult.IsLoading)
 
                     }
+
                     val query: Int? = intent.query
                     try {
                         val response = RetrofitInstance.postApi.searchPost(query)
+                        val body = response.body()
 
-                        if (response.isSuccessful) {
+                        if (response.isSuccessful && body != null) {
+
                             writeLog(
                                 "Response is successful", Tags.POST_VIEWMODEL
                             )
 
-                            onIntent(UpdateLoadingState(false))
-                            _postState.update {
+                            _state.update {
                                 it.copy(
-                                    posts = response.body() ?: emptyList(),
-
+                                    postResult = NetworkResult.IsSuccess(body),
                                     )
                             }
 
                         } else {
-                            onIntent(UpdateLoadingState(false))
+                            _state.update {
+                                it.copy(
+                                    postResult = NetworkResult.IsError("ответ не является успешным")
+                                )
+                            }
                             writeLog(response.code().toString(), Tags.POST_VIEWMODEL)
-                            onIntent(UpdateErrorMessage(response.code().toString()))
 
 
                         }
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
+                        _state.update {
+                            it.copy(
+                                postResult = NetworkResult.IsError("Ошибка сети")
+                            )
+                        }
                         writeLog(e.message.toString(), Tags.POST_VIEWMODEL)
-                        onIntent(UpdateLoadingState(false))
-                        onIntent(UpdateErrorMessage(e.message.toString()))
 
 
                     } finally {
@@ -133,7 +142,7 @@ class PostViewModel : ViewModel() {
             }
 
             is AddLog -> {
-                _postState.update {
+                _state.update {
                     it.copy(
                         logs = it.logs + intent.log
                     )
@@ -145,14 +154,14 @@ class PostViewModel : ViewModel() {
             is CreateUserPost -> {
                 val userPost = PostWithSendingStatus(
                     PostObject(
-                        body = _postState.value.userBody,
+                        body = _state.value.userBody,
                         id = --countId,
-                        title = _postState.value.userTitle,
-                        userId = _postState.value.userId.toInt()
+                        title = _state.value.userTitle,
+                        userId = _state.value.userId.toInt()
                     ),
                     syncStatus = SyncStatus.SENDING
                 )
-                _postState.update {
+                _state.update {
                     it.copy(
                         userPosts = it.userPosts + userPost
                     )
@@ -160,73 +169,72 @@ class PostViewModel : ViewModel() {
                 sendPost(userPost)
             }
 
-            is UpdateRestoredPost -> {
-                _postState.update {
-                    it.copy(
-                        restoredPost = intent.restoredPost
-                    )
-                }
-            }
-
             is UpdateFilterType -> {
-                _postState.update {
+                _state.update {
                     it.copy(
                         filterType = intent.filterType
                     )
                 }
             }
 
-            is UpdateLoadingState -> {
-                _postState.update {
-                    it.copy(isLoading = intent.isLoading)
-                }
-            }
+
 
             is PostIntent.FetchPostOnId -> {
+                _state.update {
+                    it.copy(
+                        postResultForOpenedPost = NetworkResult.IsLoading
+                    )
+                }
                 openPostJob?.cancel()
-                onIntent(UpdateErrorMessage(""))
 
-                // Отрицательный id — это фиктивный пост
+                // Отрицательный id принадлежит локальному посту пользователя.
                 if (intent.postId < 0) {
-                    _postState.update {
-                        it.copy(
-                            restoredPost = null,
-                            isLoading = false
+                    _state.update { state ->
+                        val post = state.userPosts.find { it.post.id == intent.postId }?.post
+                        state.copy(
+                            postResultForOpenedPost = if (post != null) {
+                                NetworkResult.IsSuccess(post)
+                            } else {
+                                NetworkResult.IsError("Пост не найден")
+                            }
                         )
                     }
                     return
                 }
-
-                onIntent(UpdateLoadingState(true))
-                _postState.update {
-                    it.copy(restoredPost = null)
-                }
-
                 openPostJob = viewModelScope.launch {
                     delay(1000L) //Специальная задержка для демонстративности
                     try {
 
                         val response = RetrofitInstance.postApi.openPost(intent.postId)
+                        val body = response.body()
 
-                        if (response.isSuccessful) {
+                        if (response.isSuccessful && body != null) {
 
-                            onIntent(UpdateLoadingState(false))
-                            _postState.update {
-                                it.copy(restoredPost = response.body())
+
+                            _state.update {
+                                it.copy(
+                                    postResultForOpenedPost = NetworkResult.IsSuccess(body)
+                                )
                             }
                         } else {
-                            onIntent(UpdateLoadingState(false))
+                            _state.update {
+                                it.copy(
+                                    postResultForOpenedPost = NetworkResult.IsError("ответ не является успешным")
+                                )
+                            }
                             writeLog(response.code().toString(), Tags.POST_VIEWMODEL)
-                            onIntent(UpdateErrorMessage(response.code().toString()))
 
 
                         }
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
+                        _state.update {
+                            it.copy(
+                                postResultForOpenedPost = NetworkResult.IsError("Ошибка сети")
+                            )
+                        }
                         writeLog(e.message.toString(), Tags.POST_VIEWMODEL)
-                        onIntent(UpdateLoadingState(false))
-                        onIntent(UpdateErrorMessage(e.message.toString()))
 
 
                     } finally {
@@ -238,13 +246,13 @@ class PostViewModel : ViewModel() {
             }
 
             is PostIntent.UpdatePostFormFlag -> {
-                _postState.update {
+                _state.update {
                     it.copy(postFormIsOpen = intent.postFormIsOpen)
                 }
             }
 
             is PostIntent.UpdateUserBody -> {
-                _postState.update {
+                _state.update {
                     it.copy(
                         userBody = intent.userBody
                     )
@@ -252,7 +260,7 @@ class PostViewModel : ViewModel() {
             }
 
             is PostIntent.UpdateUserId -> {
-                _postState.update {
+                _state.update {
                     it.copy(
                         userId = intent.userId
                     )
@@ -260,7 +268,7 @@ class PostViewModel : ViewModel() {
             }
 
             is PostIntent.UpdateUserTitle -> {
-                _postState.update {
+                _state.update {
                     it.copy(
                         userTitle = intent.userTitle
                     )
@@ -268,7 +276,7 @@ class PostViewModel : ViewModel() {
             }
 
             PostIntent.ClearUserForm -> {
-                _postState.update {
+                _state.update {
                     it.copy(
                         userId = "",
                         userBody = "",
@@ -282,14 +290,11 @@ class PostViewModel : ViewModel() {
                 sendPost(intent.post)
             }
 
-            is UpdateErrorMessage -> {
-                _postState.update {
-                    it.copy(errorMessage = intent.errorMessage)
-                }
-            }
+
         }
 
     }
+
 }
 
 

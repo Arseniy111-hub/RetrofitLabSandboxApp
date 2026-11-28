@@ -79,7 +79,7 @@ fun Navigation(
                 state = postState.value,
                 onBack = {
                     navController.popBackStack()
-                    postViewModel.onIntent(PostIntent.UpdateErrorMessage(""))
+                    //postViewModel.onIntent(PostIntent.UpdateErrorMessage(""))
                 }
             )
         }
