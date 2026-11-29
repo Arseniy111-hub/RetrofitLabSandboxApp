@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.retrofitlabsandboxapp.Logs.Tags
 import com.example.retrofitlabsandboxapp.Logs.writeLog
+import com.example.retrofitlabsandboxapp.RetrofidFolder.NetworkResult
 import com.example.retrofitlabsandboxapp.RetrofidFolder.RetrofitInstance
 import com.example.retrofitlabsandboxapp.RetrofidFolder.image.PixabayImage
 import kotlinx.coroutines.CancellationException
@@ -22,7 +23,9 @@ class ImageViewModel : ViewModel() {
     init {
         viewModelScope.launch {
             try {
-                val response = RetrofitInstance.httpBinApi.getHeader("Test_header_sending")
+                val response = RetrofitInstance
+                    .httpBinApi
+                    .getHeader("Test_header_sending")
                 if (response.isSuccessful) {
                     val answer = response.body()?.headers?.get("X-Custom-Header")
                     writeLog("httpbin вернул заголовок: $answer", Tags.IMAGE_VIEWMODEL)
@@ -41,13 +44,14 @@ class ImageViewModel : ViewModel() {
     private fun updateSearchResult(images: List<PixabayImage>) {
         _state.update {
             it.copy(
-                images = images,
+                resultImage = NetworkResult.IsSuccess(images),
                 isEmptySearch = images.isEmpty(),
-                isLoading = false
+
             )
         }
     }
     private fun fetchImages(query: String, page: Int) {
+
         if (query.isBlank()) return
 
 
@@ -55,40 +59,32 @@ class ImageViewModel : ViewModel() {
         _state.update {
             it.copy(
                 query = query,
-                images = emptyList(),
-                isLoading = true,
                 isEmptySearch = false,
-                error = ""
+                resultImage = NetworkResult.IsLoading
             )
         }
+
         job = viewModelScope.launch {
             delay(1000L)
             try {
                 val response = RetrofitInstance.imageApi.searchImages(query = query, pageNum = page)
-                if (response.isSuccessful) {
-                    if (response.body()?.hits == emptyList<PixabayImage>()) {
-                        _state.update {
-                            it.copy(
-                                error = "Nothing not find",
-                                isLoading = false
+                val body = response.body()
+                if (response.isSuccessful && body != null) {
 
-                            )
-                        }
-                    } else {
-                        updateSearchResult(response.body()?.hits ?: emptyList())
-                        writeLog(response.isSuccessful.toString(), Tags.IMAGE_VIEWMODEL)
-                        writeLog(
-                            "Counter of fetched images equals ${response.body()?.hits?.count()}",
-                            Tags.IMAGE_VIEWMODEL
-                        )
-                    }
+                    updateSearchResult(body.hits)
+                    writeLog(response.isSuccessful.toString(), Tags.IMAGE_VIEWMODEL)
+                    writeLog(
+                        "Counter of fetched images equals ${body.hits.size}",
+                        Tags.IMAGE_VIEWMODEL
+                    )
 
                 } else {
                     writeLog(response.code().toString(), Tags.IMAGE_VIEWMODEL)
                     _state.update {
                         it.copy(
-                            error = response.code().toString(),
-                            isLoading = false
+                            resultImage = NetworkResult.IsError(
+                                "Запрос не является успешным: ${response.code()}"
+                            )
                         )
                     }
                 }
@@ -100,8 +96,9 @@ class ImageViewModel : ViewModel() {
                 writeLog(e.message.toString(), Tags.IMAGE_VIEWMODEL)
                 _state.update {
                     it.copy(
-                        error = e.message.toString(),
-                        isLoading = false
+                        resultImage = NetworkResult.IsError(
+                            "Ошибка сети: Отсутствует соединение"
+                        )
                     )
                 }
             }
@@ -156,7 +153,6 @@ class ImageViewModel : ViewModel() {
                         currentPage = intent.currentPage + 1
                     )
                 }
-
                 fetchImages(
                     _state.value.query,
                     intent.currentPage + 1
@@ -181,20 +177,6 @@ class ImageViewModel : ViewModel() {
 
             }
 
-            is ImageIntent.ManualPageInput -> {
-                _state.update {
-                    it.copy(
-                        currentPage = intent.currentPage,
-
-                        )
-                }
-                viewModelScope.launch {
-                    RetrofitInstance.imageApi.searchImages(
-                        query = _state.value.query,
-                        pageNum = _state.value.currentPage
-                    )
-                }
-            }
         }
     }
 

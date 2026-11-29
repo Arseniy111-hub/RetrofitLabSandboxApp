@@ -1,4 +1,4 @@
-package com.example.retrofitlabsandboxapp.ScreensFolder
+package com.example.retrofitlabsandboxapp.ScreensFolder.ImageScreens
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,13 +23,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import coil.compose.AsyncImage
+import coil.compose.SubcomposeAsyncImage
 import com.example.retrofitlabsandboxapp.RetrofidFolder.image.PixabayImage
 
 @Composable
 fun ImageDetailDialog(
     image: PixabayImage?,
     onDismiss: () -> Unit
+
 ) {
     Dialog(
         // Вызывается при системном «назад»
@@ -66,9 +67,13 @@ fun ImageDetailDialog(
                             .fillMaxWidth(),
                         contentAlignment = Alignment.Center
                     ) {
-                        AsyncImage(
+                        SubcomposeAsyncImage(
                             model = image.largeImageURL,
                             contentDescription = "full size image",
+                            error = {
+                                Text("Ошибка загрузки")
+                            }
+
                         )
 
                     }
