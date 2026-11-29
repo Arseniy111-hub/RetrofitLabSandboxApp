@@ -1,7 +1,6 @@
-package com.example.retrofitlabsandboxapp.ScreensFolder
+package com.example.retrofitlabsandboxapp.ScreensFolder.ImageScreens
 
 import android.annotation.SuppressLint
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.retrofitlabsandboxapp.Logs.Tags
 import com.example.retrofitlabsandboxapp.Logs.writeLog
+import com.example.retrofitlabsandboxapp.RetrofidFolder.NetworkResult
 import com.example.retrofitlabsandboxapp.mvi.image.ImageIntent
 import com.example.retrofitlabsandboxapp.mvi.image.ImageState
 
@@ -63,11 +63,6 @@ fun Image(
             }
         )
     }
-
-
-
-
-
     Scaffold(
         topBar = {
             TopAppBar(
@@ -104,19 +99,7 @@ fun Image(
                             fontSize = 12.sp
                         )
                     }
-//                    Column(
-//                        verticalArrangement = Arrangement.Center,
-//                        horizontalAlignment = Alignment.CenterHorizontally
-//                    ){
-////                        TextField(
-////                            value = state.currentPage.toString(),
-////                            onValueChange = { page -> onIntent(ImageIntent.ManualPageInput(page))}
-////                        )
-//                        Text(
-//                            "${state.currentPage}",
-//                            fontSize = 12.sp
-//                        )
-//                    }
+
                     Column(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -131,11 +114,7 @@ fun Image(
                                 "next page icon"
                             )
                         }
-//                        Text(
-//                            "${state.currentPage + 1}",
-//                            fontSize = 12.sp
-//
-//                        )
+
                     }
                 }
             }
@@ -148,6 +127,7 @@ fun Image(
                 .padding(paddingValues),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+
             Box(
                 contentAlignment = Alignment.TopCenter
             ) {
@@ -200,43 +180,36 @@ fun Image(
                     }
                 )
             }
-
-            if (state.error.isNotEmpty()) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                    modifier = Modifier.padding(bottom = 10.dp)
-                ) {
-                    Box {
-                        Icon(
-                            Icons.Default.Search,
-                            "Search icon",
-                            modifier = Modifier.size(50.dp)
-                        )
-                    }
-                    Box {
-                        Text(
-                            state.error
-                        )
-                    }
+            when (val result = state.resultImage) {
+                NetworkResult.BeforeRequests -> {
 
                 }
 
-            }
+                is NetworkResult.IsError -> {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier.padding(bottom = 10.dp)
+                    ) {
+                        Box {
+                            Icon(
+                                Icons.Default.Search,
+                                "Search icon",
+                                modifier = Modifier.size(50.dp)
+                            )
+                        }
+                        Box {
+                            Text(
+                                text = result.message
+                            )
+                        }
 
+                    }
+                }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.secondary)
-                    .padding(10.dp),
-
-                ) {
-                Text(
-                    "Counter images: " + state.images.size.toString()
-                )
-                if (state.isLoading) {
+                NetworkResult.IsLoading -> {
                     Box(
+                        modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
                         CircularProgressIndicator(
@@ -247,42 +220,62 @@ fun Image(
                     }
                 }
 
-
-                LazyVerticalStaggeredGrid(
-                    columns = StaggeredGridCells.Adaptive(160.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalItemSpacing = 6.dp
-                ) {
-
-                    items(state.images, key = { it.id }) { image ->
-                        Box(
-                            modifier = Modifier
-                                .animateItem()
-                                .clickable(
-                                    onClick = {
-                                        onIntent(ImageIntent.SelectImage(image))
-
-
-                                    }
-                                )
-
-
+                is NetworkResult.IsSuccess -> {
+                    if (state.isEmptySearch) {
+                        Text("По запросу ничего не нашлось")
+                    } else {
+                        LazyVerticalStaggeredGrid(
+                            columns = StaggeredGridCells.Adaptive(160.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalItemSpacing = 6.dp
                         ) {
-                            AsyncImage(
-                                modifier = Modifier.fillMaxSize(),
-                                model = image.webFormatURL,
-                                contentDescription = "Each url",
-                                onError = { error ->
-                                    writeLog(
-                                        "${error.result.throwable.message}",
-                                        Tags.IMAGE_VIEWMODEL
+
+                            items(result.data, key = { it.id }) { image ->
+                                Box(
+                                    modifier = Modifier
+                                        .animateItem()
+                                        .clickable(
+                                            onClick = {
+                                                onIntent(ImageIntent.SelectImage(image))
+
+
+                                            }
+                                        )
+
+
+                                ) {
+                                    AsyncImage(
+                                        modifier = Modifier.fillMaxSize(),
+                                        model = image.webFormatURL,
+                                        contentDescription = "Each url",
+                                        onError = { error ->
+                                            writeLog(
+                                                "${error.result.throwable.message}",
+                                                Tags.IMAGE_VIEWMODEL
+                                            )
+                                        }
                                     )
                                 }
-                            )
+                            }
                         }
                     }
                 }
             }
+
+
+//            Box(
+//                modifier = Modifier
+//                    .fillMaxSize()
+//                    .background(MaterialTheme.colorScheme.secondary)
+//                    .padding(10.dp),
+//
+//                ) {
+//
+//
+//
+//
+//
+//            }
         }
     }
 }

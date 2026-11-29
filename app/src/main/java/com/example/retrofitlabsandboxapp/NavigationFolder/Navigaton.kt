@@ -10,11 +10,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.retrofitlabsandboxapp.Logs.Tags
 import com.example.retrofitlabsandboxapp.Logs.writeLog
-import com.example.retrofitlabsandboxapp.ScreensFolder.Image
+import com.example.retrofitlabsandboxapp.ScreensFolder.ImageScreens.Image
 import com.example.retrofitlabsandboxapp.ScreensFolder.LogsScreen
 import com.example.retrofitlabsandboxapp.ScreensFolder.PostScreens.FullScreenPost
 import com.example.retrofitlabsandboxapp.ScreensFolder.PostScreens.Post
-import com.example.retrofitlabsandboxapp.ScreensFolder.Weather
+import com.example.retrofitlabsandboxapp.ScreensFolder.WeatherScreens.Weather
 import com.example.retrofitlabsandboxapp.mvi.image.ImageViewModel
 import com.example.retrofitlabsandboxapp.mvi.post.PostIntent
 import com.example.retrofitlabsandboxapp.mvi.post.PostViewModel

@@ -9,5 +9,4 @@ sealed interface ImageIntent {
     object CloseImage : ImageIntent
     data class NextPage(val currentPage: Int) : ImageIntent
     data class PrevPage(val currentPage: Int) : ImageIntent
-    data class ManualPageInput(val currentPage: Int) : ImageIntent
 }
