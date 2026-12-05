@@ -1,7 +1,10 @@
 package com.example.retrofitlabsandboxapp.RetrofidFolder
 
+import com.example.retrofitlabsandboxapp.RetrofidFolder.Logs.HttpBinApi
 import com.example.retrofitlabsandboxapp.RetrofidFolder.image.ImageApi
+import com.example.retrofitlabsandboxapp.RetrofidFolder.image.PixabayKeyInterceptor
 import com.example.retrofitlabsandboxapp.RetrofidFolder.post.PostApi
+import com.example.retrofitlabsandboxapp.RetrofidFolder.weather.WeatherApi
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -41,6 +44,14 @@ object RetrofitInstance {
             .build()
             .create(ImageApi::class.java)
 
+    }
+    val weatherApi: WeatherApi by lazy {
+        Retrofit.Builder()
+            .baseUrl("https://api.open-meteo.com/")
+            .addConverterFactory(GsonConverterFactory.create())
+            .client(okHttpClient)
+            .build()
+            .create(WeatherApi::class.java)
     }
 
 }
