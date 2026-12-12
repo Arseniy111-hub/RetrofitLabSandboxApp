@@ -47,7 +47,7 @@ object RetrofitInstance {
     }
     val weatherApi: WeatherApi by lazy {
         Retrofit.Builder()
-            .baseUrl("https://api.open-meteo.com/")
+            .baseUrl("https://api.open-meteo.com")
             .addConverterFactory(GsonConverterFactory.create())
             .client(okHttpClient)
             .build()
