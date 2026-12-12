@@ -105,7 +105,9 @@ class PostViewModel : ViewModel() {
 
                             _state.update {
                                 it.copy(
-                                    postResult = NetworkResult.IsSuccess(body),
+                                    postResult = if (body.isEmpty()) NetworkResult.Empty else NetworkResult.IsSuccess(
+                                        body
+                                    ),
                                     )
                             }
 

@@ -1,26 +1,27 @@
 package com.example.retrofitlabsandboxapp.RetrofidFolder.weather.Model
 
-import kotlinx.serialization.SerialName
+import com.google.gson.annotations.SerializedName
+
 
 data class WeatherObject(
-    @SerialName("elevation")
-    val elevation: Double,
-    @SerialName("generationtime_ms")
-    val generationTimeMs: Double,
-    @SerialName("hourly")
+    @SerializedName("elevation")
+    val elevation: Float,
+    @SerializedName("generationtime_ms")
+    val generationTimeMs: Float,
+    @SerializedName("hourly")
     val hourly: Hourly,
-    @SerialName("hourly_units")
+    @SerializedName("hourly_units")
     val hourlyUnits: HourlyUnits,
-    @SerialName("latitude")
-    val latitude: Double,
-    @SerialName("longitude")
-    val longitude: Double,
-    @SerialName("timezone")
+    @SerializedName("latitude")
+    val latitude: Float,
+    @SerializedName("longitude")
+    val longitude: Float,
+    @SerializedName("timezone")
     val timezone: String,
-    @SerialName("timezone_abbreviation")
+    @SerializedName("timezone_abbreviation")
     val timezoneAbbreviation: String,
-    @SerialName("utc_offset_seconds")
+    @SerializedName("utc_offset_seconds")
     val utcOffsetSeconds: Int,
-    @SerialName("current")
+    @SerializedName("current")
     val current: Current
 )

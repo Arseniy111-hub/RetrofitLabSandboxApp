@@ -9,8 +9,8 @@ import retrofit2.http.Query
 interface WeatherApi {
     @GET("v1/forecast")
     suspend fun getWeather(
-        @Query("latitude") latitude: Double,
-        @Query("longitude") longitude: Double,
-        @Query("current") current: List<String>
+        @Query("latitude") latitude: Float,
+        @Query("longitude") longitude: Float,
+        @Query("current") current: List<String> = listOf("temperature_2m", "wind_speed_10m")
     ): Response<WeatherObject>
 }

@@ -1,7 +1,9 @@
 package com.example.retrofitlabsandboxapp.NavigationFolder
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -30,6 +32,7 @@ fun Navigation(
 ) {
     val postState = postViewModel.state.collectAsStateWithLifecycle()
     val imageState = imageViewModel.state.collectAsStateWithLifecycle()
+    val weatherState = weatherViewModel.state.collectAsStateWithLifecycle()
 
     NavHost(
         navController = navController,
@@ -96,7 +99,13 @@ fun Navigation(
         composable(
             route = Screens.Weather.route
         ) {
-            Weather()
+            Weather(
+                modifier = Modifier.fillMaxSize(),
+                onIntent = {
+                    weatherViewModel.onIntent(it)
+                },
+                state = weatherState.value
+            )
         }
         composable(
             route = Screens.LogsScreen.route

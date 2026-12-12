@@ -1,8 +1,9 @@
 package com.example.retrofitlabsandboxapp.RetrofidFolder.weather.Model
 
-import kotlinx.serialization.SerialName
+import com.google.gson.annotations.SerializedName
+
 
 data class HourlyUnits(
-    @SerialName("temperature_2m")
+    @SerializedName("temperature_2m")
     val temperature2m: String
 )

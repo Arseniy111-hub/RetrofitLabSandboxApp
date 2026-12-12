@@ -21,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -45,6 +44,7 @@ import com.example.retrofitlabsandboxapp.NavigationFolder.FilterType
 import com.example.retrofitlabsandboxapp.RetrofidFolder.NetworkResult
 import com.example.retrofitlabsandboxapp.mvi.post.PostIntent
 import com.example.retrofitlabsandboxapp.mvi.post.PostState
+import com.example.retrofitlabsandboxapp.ui.LoadingIndicator
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -125,14 +125,10 @@ fun Post(
 
             when (val result = state.postResult) {
                 is NetworkResult.IsLoading -> {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(70.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.secondary
-                    )
+                    LoadingIndicator.Show()
                 }
 
-                is NetworkResult.IsSuccess -> {
+                is NetworkResult.IsSuccess, NetworkResult.Empty -> {
                     LazyVerticalStaggeredGrid(
                         columns = StaggeredGridCells.Fixed(2),
                         verticalItemSpacing = 5.dp,
@@ -145,45 +141,51 @@ fun Post(
 
                     ) {
 
-                        items(result.data, key = { it.id }) { post ->
-                            Card(
-                                modifier = Modifier
-                                    .clickable(
-                                        onClick = {
-                                            onFullScreen(post.id)
-                                        }
-                                    )
-                                    .size(width = 200.dp, height = 100.dp)
-                                    .animateItem(),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.secondary
-                                )
-                            ) {
-                                Column {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(5.dp)
-                                    ) {
-                                        Text("User id: " + post.userId.toString())
-
-                                    }
-                                    Box(
-
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .padding(5.dp),
-
-                                        ) {
-                                        Text(
-                                            "Title:\n" + post.title,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
+                        if (result is NetworkResult.IsSuccess) {
+                            items(result.data, key = { it.id }) { post ->
+                                Card(
+                                    modifier = Modifier
+                                        .clickable(
+                                            onClick = {
+                                                onFullScreen(post.id)
+                                            }
                                         )
+                                        .size(width = 200.dp, height = 100.dp)
+                                        .animateItem(),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = MaterialTheme.colorScheme.secondary
+                                    )
+                                ) {
+                                    Column {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(5.dp)
+                                        ) {
+                                            Text("User id: " + post.userId.toString())
+
+                                        }
+                                        Box(
+
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .padding(5.dp),
+
+                                            ) {
+                                            Text(
+                                                "Title:\n" + post.title,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
                                     }
+
+
                                 }
-
-
+                            }
+                        } else {
+                            item(span = StaggeredGridItemSpan.FullLine) {
+                                Text("Посты не найдены")
                             }
                         }
                         if (state.userPosts.isNotEmpty()) {
