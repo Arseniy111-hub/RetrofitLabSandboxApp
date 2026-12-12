@@ -19,11 +19,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.BottomAppBar
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
@@ -44,6 +42,7 @@ import com.example.retrofitlabsandboxapp.Logs.writeLog
 import com.example.retrofitlabsandboxapp.RetrofidFolder.NetworkResult
 import com.example.retrofitlabsandboxapp.mvi.image.ImageIntent
 import com.example.retrofitlabsandboxapp.mvi.image.ImageState
+import com.example.retrofitlabsandboxapp.ui.LoadingIndicator
 
 @SuppressLint("ViewModelConstructorInComposable")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -185,6 +184,10 @@ fun Image(
 
                 }
 
+                NetworkResult.Empty -> {
+                    Text("По запросу ничего не нашлось")
+                }
+
                 is NetworkResult.IsError -> {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -212,18 +215,11 @@ fun Image(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(70.dp),
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.secondary
-                        )
+                        LoadingIndicator.Show()
                     }
                 }
 
                 is NetworkResult.IsSuccess -> {
-                    if (state.isEmptySearch) {
-                        Text("По запросу ничего не нашлось")
-                    } else {
                         LazyVerticalStaggeredGrid(
                             columns = StaggeredGridCells.Adaptive(160.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -258,7 +254,6 @@ fun Image(
                                 }
                             }
                         }
-                    }
                 }
             }
 

@@ -1,4 +1,4 @@
-package com.example.retrofitlabsandboxapp.RetrofidFolder
+package com.example.retrofitlabsandboxapp.RetrofidFolder.image
 
 import com.example.retrofitlabsandboxapp.BuildConfig
 import okhttp3.Interceptor

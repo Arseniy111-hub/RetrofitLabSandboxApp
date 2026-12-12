@@ -25,9 +25,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val pvm by viewModels<PostViewModel>()
-        val ivm by viewModels<ImageViewModel>()
-        val wim by viewModels<WeatherViewModel>()
+        val postViewModel by viewModels<PostViewModel>()
+        val imageViewModel by viewModels<ImageViewModel>()
+        val weatherViewModel by viewModels<WeatherViewModel>()
 
 
         enableEdgeToEdge()
@@ -52,9 +52,9 @@ class MainActivity : ComponentActivity() {
                     ) {
 
                         Navigation(
-                            postViewModel = pvm,
-                            imageViewModel = ivm,
-                            weatherViewModel = wim,
+                            postViewModel = postViewModel,
+                            imageViewModel = imageViewModel,
+                            weatherViewModel = weatherViewModel,
                             navController = navController
                         )
 

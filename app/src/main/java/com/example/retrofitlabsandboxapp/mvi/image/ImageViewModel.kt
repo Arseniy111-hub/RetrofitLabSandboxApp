@@ -44,8 +44,9 @@ class ImageViewModel : ViewModel() {
     private fun updateSearchResult(images: List<PixabayImage>) {
         _state.update {
             it.copy(
-                resultImage = NetworkResult.IsSuccess(images),
-                isEmptySearch = images.isEmpty(),
+                resultImage = if (images.isEmpty()) NetworkResult.Empty else NetworkResult.IsSuccess(
+                    images
+                ),
 
             )
         }
@@ -59,7 +60,6 @@ class ImageViewModel : ViewModel() {
         _state.update {
             it.copy(
                 query = query,
-                isEmptySearch = false,
                 resultImage = NetworkResult.IsLoading
             )
         }
